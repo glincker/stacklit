@@ -99,7 +99,7 @@ func locTable(b *strings.Builder, results []RepoResult, arms []string, o Opts, k
 
 func depTable(b *strings.Builder, results []RepoResult, arms []string, o Opts) {
 	b.WriteString("| Arm | Tasks | lenient pass [95% CI] | strict pass [95% CI] | mean extra modules | lookup tokens [95% CI] |\n|---|---:|---|---|---:|---|\n")
-	for _, arm := range arms {
+	for _, arm := range append(arms, armImpact, armRefs) {
 		rs := pick(results, arm, func(t Task) bool { return t.Kind == "dependents" })
 		if len(rs) == 0 {
 			continue
@@ -219,6 +219,9 @@ func RenderMarkdown(results []RepoResult, env Env, o Opts) string {
 			if arm == armStacklit {
 				arms2 = append(arms2, armQuery(q))
 			}
+		}
+		if arm == armStacklit {
+			arms2 = append(arms2, armImpact, armRefs)
 		}
 		for _, an := range arms2 {
 			fmt.Fprintf(&b, "| %s |", an)

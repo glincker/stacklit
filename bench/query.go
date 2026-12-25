@@ -151,3 +151,27 @@ func readerOrder(doc queryDoc, question string) []string {
 	}
 	return out
 }
+
+// listedFile matches a result line that starts with a path, with or without a
+// line number; headers and footers do not match.
+var listedFile = regexp.MustCompile(`(?m)^([^\s:\[\]]+\.[A-Za-z0-9]+)(?::\d+)?(?:\s|$)`)
+
+// RunTarget is the dependents arm for a command that takes the target itself:
+// one call with default limits, modules read from the printed paths. A command
+// the binary lacks prints nothing and fails the task.
+func RunTarget(arm, command, binary, dir string, task Task, modules []string, maxExtra int) ArmResult {
+	cmd := exec.Command(binary, command, task.Target)
+	cmd.Dir = dir
+	out, _ := cmd.Output()
+	res := ArmResult{Arm: arm, Lookup: CostOf(string(out))}
+	mods := map[string]bool{}
+	for _, m := range listedFile.FindAllStringSubmatch(string(out), -1) {
+		mods[moduleOfFile(m[1], modules)] = true
+	}
+	for m := range mods {
+		res.Modules = append(res.Modules, m)
+	}
+	sort.Strings(res.Modules)
+	gradeDependents(&res, task, maxExtra)
+	return res
+}

@@ -241,6 +241,43 @@ by call depth. --calls forces the call-level view for files and directories too.
 	return c
 }
 
+func newRefsCmd() *cobra.Command {
+	var f graphFlags
+	var o graph.RefsOptions
+	c := &cobra.Command{
+		Use:   "refs <symbol|file|dir>",
+		Short: "Who references a symbol or package: file:line and the line, paged",
+		Long: `A symbol (name, Type.Method or file::name) lists every line that references
+it. A file or directory lists the files that import it or name one of its
+exported definitions, one line each. Lines marked ? match by name only. When
+several definitions share a name they are all listed and each line says which
+one it uses, or ? when that cannot be told.`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			g, err := f.load(cmd)
+			if err != nil {
+				return err
+			}
+			o.JSON = f.json
+			out, err := g.Refs(f.root, args[0], o)
+			if err != nil {
+				return err
+			}
+			fmt.Fprint(cmd.OutOrStdout(), out)
+			stats.Record(f.root, "refs", out)
+			if !f.json && !f.loaded.IsZero() {
+				fmt.Fprint(cmd.OutOrStdout(), graph.StaleLine(f.root, g, f.loaded))
+			}
+			return nil
+		},
+	}
+	f.bind(c)
+	c.Flags().IntVar(&o.Limit, "limit", graph.DefaultRefsLimit, "Lines per page")
+	c.Flags().IntVar(&o.Offset, "offset", 0, "Lines to skip")
+	c.Flags().IntVar(&o.Budget, "budget", graph.DefaultRefsBudget, "Hard output limit in tokens")
+	return c
+}
+
 func newHubsCmd() *cobra.Command {
 	var f graphFlags
 	var n int
@@ -358,6 +395,6 @@ trees never exhaust inotify. STACKLIT_WATCH_POLL_MS sets the polling interval.`,
 }
 
 func addGraphCommands() {
-	rootCmd.AddCommand(newGraphCmd(), newQueryCmd(), newPathCmd(), newExplainCmd(), newImpactCmd(),
+	rootCmd.AddCommand(newGraphCmd(), newQueryCmd(), newPathCmd(), newExplainCmd(), newImpactCmd(), newRefsCmd(),
 		newHubsCmd(), newCommunitiesCmd(), newReportCmd(), newSliceCmd(), newWatchCmd())
 }

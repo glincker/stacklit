@@ -232,6 +232,11 @@ func repoRoot() string {
 	return dir
 }
 
+const (
+	armImpact = "stacklit impact"
+	armRefs   = "stacklit refs"
+)
+
 func armQuery(b int) string     { return fmt.Sprintf("stacklit query %d", b) }
 func armQueryPath(b int) string { return fmt.Sprintf("stacklit query %d path order", b) }
 func armQueryRD(b int) string   { return fmt.Sprintf("stacklit query %d + reader order", b) }
@@ -330,6 +335,10 @@ func benchRepo(workdir, binary string, spec RepoSpec, o Opts) (RepoResult, error
 		tr.Arms[armStacklit] = RunStacklit(armStacklit, iv, gen.MapCost, t, o.TopN, sizes, o.ReadCap, o.MaxExtra)
 		for _, b := range o.QueryBudgets {
 			tr.Arms[armQuery(b)], tr.Arms[armQueryPath(b)], tr.Arms[armQueryRD(b)] = RunQuery(armQuery(b), armQueryPath(b), armQueryRD(b), binary, dir, t, modules, strconv.Itoa(b), sizes, o.ReadCap, o.MaxExtra)
+		}
+		if t.Kind == "dependents" {
+			tr.Arms[armImpact] = RunTarget(armImpact, "impact", binary, dir, t, modules, o.MaxExtra)
+			tr.Arms[armRefs] = RunTarget(armRefs, "refs", binary, dir, t, modules, o.MaxExtra)
 		}
 		res.Tasks = append(res.Tasks, tr)
 	}

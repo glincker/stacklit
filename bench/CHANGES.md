@@ -59,3 +59,7 @@ Both changes came from reading the localization tasks where the gold file was no
 | Files under test, example, sample, benchmark, fixtures or e2e directories are multiplied by a penalty unless the question mentions those words | Benchmark, example and test-tree files outranked the implementation | `STACKLIT_AUX_PENALTY` (0.6; 1 turns it off) |
 
 Measured at budget 1000 over the 47 localization tasks: ordering alone 70% [57-83] found@1 and 96% [89-100] found@5; with both changes 81% [70-91] and 96% [89-100]. Not fixed: "where would I add a new X" tasks (the answer is a registry or table file that shares few words with the question), and cases where two files both define the named symbol (a base class and a subclass).
+
+## Dependents arms for `impact` and `refs`
+
+The query arms send the question text to a search command, so they never measured the commands built for dependents. Two arms now call `stacklit impact <target>` and `stacklit refs <target>` once with default limits and derive modules from the printed paths. They get the target path, as grep gets a hand written pattern. They appear only in the dependents tables. `refs` was written after reading the failures of these 11 tasks (the Ruby `multipart.rb` beside `multipart/` rule in particular), so read its numbers as possibly overfitted.

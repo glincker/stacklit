@@ -327,6 +327,7 @@ Starts the MCP server on stdio. Run it from the repo root, because it reads `sta
 stacklit graph                          # build stacklit.graph.json (query commands build it in memory if it is missing)
 stacklit query "where is auth checked?" # scoped subgraph for a question, hard limit via --budget (default 2000 tokens)
 stacklit explain <symbol>               # definition, location, callers, callees (--budget, default 1500)
+stacklit refs <symbol|file|dir>         # who references it, as path:line and the line (--limit, --offset, --budget)
 stacklit impact <name|file|dir>         # importers of a file or package with file:line, or dependents of a symbol (--depth, --calls)
 stacklit path <from> <to>               # shortest path between two symbols
 stacklit hubs -n 15                     # most connected symbols
@@ -357,6 +358,8 @@ When the question suggests a flow, `query` adds one more line: "several files ma
 - The top files sit in many different directories with similar scores. The test uses `STACKLIT_QUERY_SPREAD_DIRS` (default 4 of the top `STACKLIT_QUERY_SPREAD_TOP` 5 files, within `STACKLIT_QUERY_FLATNESS` 0.5 of the best score).
 
 The line counts against `--budget`. Single-answer questions do not get it. `STACKLIT_QUERY_NEXT` sets how many files it lists (default 4, at most 5; 0 turns the line off). With `--json`, the files appear in `next`.
+
+**`refs`** lists what depends on a piece of code with the evidence. For a symbol (`Name`, `Type.Method` or `file::name`) it prints every referencing line; for a file or directory, one line per file that imports it or names one of its exported definitions. Comments and strings are ignored. A `?` marks a line matched by name only, which is common for method calls because no types are checked. When several definitions share the name the output says `AMBIGUOUS` and, where it can, which one each line uses. Results are paged (`--offset`, next offset printed at the end). Tests are excluded unless `--include-tests`.
 
 **`impact`** answers "who imports X" the way grep would, in fewer tokens. Give it a file path (`src/core.ts`, a unique suffix or a bare name) or a directory (a Go package, such as `internal/appsleep`). It lists the files that import it, one per line as `path:line`. Tests are excluded. The list stays inside `--budget`, with a `[truncated: ...]` line when it is cut.
 
